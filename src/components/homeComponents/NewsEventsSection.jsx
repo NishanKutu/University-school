@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 
 // Default fallback data.
-// structure can also be returned by your future Admin Dashboard API.
 const defaultNewsEventsData = {
   eyebrow: "Campus Dispatch & Chronicles",
   titlePrefix: "News &",

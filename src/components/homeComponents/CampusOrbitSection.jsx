@@ -111,7 +111,7 @@ export default function CampusOrbitSection({ orbitData = defaultOrbitData }) {
     const updateTargetProgress = () => {
       if (!runwayRef.current) return;
       const rect = runwayRef.current.getBoundingClientRect();
-      const stickyOffset = 96; 
+      const stickyOffset = 96;
       const totalRunway = Math.max(1, rect.height - window.innerHeight);
 
       // Ribbon reaches 100% halfway through the runway, right before OurCourseSection slides over it
@@ -161,9 +161,9 @@ export default function CampusOrbitSection({ orbitData = defaultOrbitData }) {
   };
 
   return (
-    /* 170vh scroll runway holds CampusOrbitSection pinned so the ribbon finishes drawing 100% before OurCourseSection slides over it */
+    /* 215vh scroll runway holds CampusOrbitSection pinned so the ribbon finishes drawing 100% before OurCourseSection slides over it */
     <div ref={runwayRef} className="relative z-10 min-h-[215vh]">
-      <section className="sticky top-10 overflow-hidden bg-background py-14 md:py-20 border-t border-border/60">
+      <section className="sticky top-10 overflow-hidden bg-background py-14 md:py-20">
         {/* ---------------- SCROLL-DRAWN ASYMMETRICAL ORBITAL RIBBON ---------------- */}
         <div
           aria-hidden="true"

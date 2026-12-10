@@ -28,7 +28,7 @@ export default function EventsHeroSection({
     heroData?.featuredStat ?? defaultEventsHeroData.featuredStat;
 
   return (
-    <section className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden border-b border-border/70 bg-gradient-to-b from-sky-50/80 via-background to-background px-4 pt-12 pb-10 dark:from-slate-950 dark:via-background dark:to-background sm:px-6 lg:px-8">
+    <section className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden border-b border-border/70 bg-linear-to-b from-sky-50/80 via-background to-background px-4 pt-12 pb-10 dark:from-slate-950 dark:via-background dark:to-background sm:px-6 lg:px-8">
       {/* ---------------- SOLAR HORIZON & ORBITAL RINGS BACKDROP ---------------- */}
       <div
         aria-hidden="true"
@@ -72,7 +72,7 @@ export default function EventsHeroSection({
       <div className="relative z-10 mx-auto my-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 py-12 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <h1 className="text-4xl font-extrabold leading-[1.12] tracking-tight text-foreground sm:text-5xl md:text-6xl">
-            <span className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 bg-clip-text text-transparent dark:from-amber-300 dark:via-amber-400 dark:to-orange-400">
+            <span className="bg-linear-to-r from-amber-500 via-orange-500 to-amber-600 bg-clip-text text-transparent dark:from-amber-300 dark:via-amber-400 dark:to-orange-400">
               {titleHighlight}
             </span>{" "}
             <span>{titleMain}</span>

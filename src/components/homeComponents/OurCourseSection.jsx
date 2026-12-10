@@ -2,7 +2,7 @@ import * as React from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 
-// Default fallback data (matches the exact JSON shape your Admin Dashboard API can return later)
+// Default fallback data 
 const defaultCourseData = {
   title: "Our Course",
   subtitle:

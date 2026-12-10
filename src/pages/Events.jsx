@@ -5,9 +5,10 @@ import Footer from "@/components/Footer";
 import UniverseBackground from "@/components/homeComponents/UniverseBackground";
 import EventsHeroSection from "@/components/eventComponents/EventsHeroSection";
 import NewsTornadoVortex from "@/components/eventComponents/NewsTornadoVortex";
+import { fetchEventsPageData } from "@/api/eventsPageApi";
 import { Sparkles } from "lucide-react";
 
-// Default fallback data (matches the exact JSON shape your Admin Dashboard API can return later)
+// Default fallback data while fetching or if backend is unreachable
 const defaultEventsPageData = {
   itemsPerPage: 7,
   hero: {
@@ -137,16 +138,92 @@ const defaultEventsPageData = {
   ],
 };
 
-export default function Events({ eventsPageData = defaultEventsPageData }) {
+export default function Events({ eventsPageData: propPageData }) {
   const contentRef = React.useRef(null);
+  const [apiData, setApiData] = React.useState(null);
   const [selectedCategory, setSelectedCategory] = React.useState("All");
 
+  // Fetch live Events & News CMS data from MongoDB on mount
+  React.useEffect(() => {
+    if (propPageData) return;
+    const controller = new AbortController();
+
+    fetchEventsPageData(controller.signal)
+      .then((data) => {
+        if (data) setApiData(data);
+      })
+      .catch((err) => {
+        if (err.name !== "AbortError") {
+          console.warn("Using fallback Events data:", err.message);
+        }
+      });
+
+    return () => controller.abort();
+  }, [propPageData]);
+
+  const activeSource = propPageData || apiData;
+
   const itemsPerPage =
-    eventsPageData?.itemsPerPage ?? defaultEventsPageData.itemsPerPage;
-  const hero = eventsPageData?.hero ?? defaultEventsPageData.hero;
-  const categories =
-    eventsPageData?.categories ?? defaultEventsPageData.categories;
-  const events = eventsPageData?.events ?? defaultEventsPageData.events;
+    activeSource?.itemsPerPage ?? defaultEventsPageData.itemsPerPage;
+
+  // Normalize backend heroData (from AdminEventsDashboard) into EventsHeroSection's prop shape
+  const hero = React.useMemo(() => {
+    const rawHero = activeSource?.heroData || activeSource?.hero;
+    if (!rawHero) return defaultEventsPageData.hero;
+
+    return {
+      ...defaultEventsPageData.hero,
+      ...rawHero,
+      featuredStat: {
+        ...defaultEventsPageData.hero.featuredStat,
+        ...(rawHero.featuredStat || {}),
+      },
+    };
+  }, [activeSource]);
+
+  // Use MongoDB eventsList when available, falling back to default events
+  const events = React.useMemo(() => {
+    if (
+      Array.isArray(activeSource?.eventsList) &&
+      activeSource.eventsList.length > 0
+    ) {
+      return activeSource.eventsList;
+    }
+    if (Array.isArray(activeSource?.events) && activeSource.events.length > 0) {
+      return activeSource.events;
+    }
+    return defaultEventsPageData.events;
+  }, [activeSource]);
+
+  // Automatically build unique category filter pills from the live events list
+  const categories = React.useMemo(() => {
+    if (
+      Array.isArray(activeSource?.categories) &&
+      activeSource.categories.length > 0
+    ) {
+      return activeSource.categories;
+    }
+
+    const uniqueCats = Array.from(
+      new Set(events.map((ev) => ev.category?.trim()).filter(Boolean)),
+    );
+
+    return uniqueCats.length > 0
+      ? ["All", ...uniqueCats]
+      : defaultEventsPageData.categories;
+  }, [activeSource, events]);
+
+  // Reset selectedCategory back to "All" if Admin deletes all events in that category
+  React.useEffect(() => {
+    if (
+      selectedCategory !== "All" &&
+      !categories.some(
+        (cat) => cat.toLowerCase() === selectedCategory.toLowerCase(),
+      )
+    ) {
+      setSelectedCategory("All");
+    }
+  }, [categories, selectedCategory]);
 
   const filteredEvents = React.useMemo(() => {
     if (selectedCategory === "All") return events;
@@ -191,7 +268,7 @@ export default function Events({ eventsPageData = defaultEventsPageData }) {
                 </span>
               </nav>
 
-              {/* Category Filter Pills (Admin-editable categories) */}
+              {/* Category Filter Pills (Dynamically derived from Admin-managed events) */}
               {categories && categories.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
                   {categories.map((cat) => {

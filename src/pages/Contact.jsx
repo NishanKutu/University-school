@@ -3,9 +3,13 @@ import { Link } from "react-router-dom";
 import UniverseBackground from "@/components/homeComponents/UniverseBackground";
 import ContactFormSection from "@/components/contactComponents/ContactFormSection";
 import ContactMapSection from "@/components/contactComponents/ContactMapSection";
+import {
+  fetchContactPageData,
+  submitContactInquiry,
+} from "@/api/contactPageApi";
 import { Sparkles } from "lucide-react";
 
-// Default fallback data (matches the exact JSON shape your Admin Dashboard API can return & extend later)
+// Default fallback data (matches the exact JSON shape your Admin Dashboard API returns)
 const defaultContactPageData = {
   header: {
     eyebrow: "Admissions & Campus Desk",
@@ -57,7 +61,6 @@ const defaultContactPageData = {
       "Thank you for contacting us. An academic counselor will review your message and respond shortly.",
     resetLabel: "Send Another Inquiry",
   },
-  // 100% Admin-Extensible Form Fields: Admin can add, reorder, toggle `enabled`, or customize options anytime
   formFields: [
     {
       id: "fld-name",
@@ -128,7 +131,6 @@ const defaultContactPageData = {
       enabled: true,
     },
   ],
-  // 100% Admin-Configurable Map Coordinates & Embed Settings
   mapConfig: {
     eyebrow: "Campus Navigation",
     title: "Find Us on the Map",
@@ -139,7 +141,7 @@ const defaultContactPageData = {
     lat: 27.6788,
     lng: 85.3806,
     zoom: 15,
-    embedUrl: "", // Admin Dashboard can optionally paste a custom Google Maps embed URL here
+    embedUrl: "",
     directionsLabel: "Open in Google Maps",
     landmarks: [
       { id: "lm-1", label: "Araniko Highway Junction", distance: "4 min walk" },
@@ -153,23 +155,50 @@ const defaultContactPageData = {
   },
 };
 
-export default function Contact({
-  contactPageData = defaultContactPageData,
-  onSubmitForm,
-}) {
-  const header = contactPageData?.header ?? defaultContactPageData.header;
+export default function Contact({ contactPageData, onSubmitForm }) {
+  const [liveData, setLiveData] = React.useState(null);
+
+  React.useEffect(() => {
+    if (contactPageData) return;
+
+    const controller = new AbortController();
+    fetchContactPageData(controller.signal)
+      .then((data) => {
+        if (data) setLiveData(data);
+      })
+      .catch((err) => {
+        if (err.name !== "AbortError") {
+          console.warn("Using fallback Contact page data:", err.message);
+        }
+      });
+
+    return () => controller.abort();
+  }, [contactPageData]);
+
+  const activeData = contactPageData || liveData || defaultContactPageData;
+
+  const header = activeData?.header ?? defaultContactPageData.header;
   const contactChannels =
-    contactPageData?.contactChannels ?? defaultContactPageData.contactChannels;
+    activeData?.contactChannels ?? defaultContactPageData.contactChannels;
   const formConfig =
-    contactPageData?.formConfig ?? defaultContactPageData.formConfig;
+    activeData?.formConfig ?? defaultContactPageData.formConfig;
   const formFields =
-    contactPageData?.formFields ?? defaultContactPageData.formFields;
-  const mapConfig =
-    contactPageData?.mapConfig ?? defaultContactPageData.mapConfig;
+    activeData?.formFields ?? defaultContactPageData.formFields;
+  const mapConfig = activeData?.mapConfig ?? defaultContactPageData.mapConfig;
+
+  const handleFormSubmission = React.useCallback(
+    async (values) => {
+      if (typeof onSubmitForm === "function") {
+        return onSubmitForm(values);
+      }
+      return submitContactInquiry(values);
+    },
+    [onSubmitForm],
+  );
 
   return (
     <UniverseBackground>
-      {/* Editorial Breadcrumb Bar (Matches /events page structure) */}
+      {/* Editorial Breadcrumb Bar */}
       <div className="relative z-10 mx-auto max-w-7xl px-4 pt-8 pb-2 sm:px-6 lg:px-8">
         <nav
           aria-label="Breadcrumb"
@@ -195,10 +224,10 @@ export default function Contact({
         contactChannels={contactChannels}
         formConfig={formConfig}
         formFields={formFields}
-        onSubmitForm={onSubmitForm}
+        onSubmitForm={handleFormSubmission}
       />
 
-      {/* Interactive Campus Map (Admin-configurable lat/lng/zoom or custom embedUrl) */}
+      {/* Interactive Campus Map */}
       <ContactMapSection mapConfig={mapConfig} />
     </UniverseBackground>
   );

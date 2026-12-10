@@ -91,7 +91,7 @@ export default function ContactMapSection({ mapConfig = {} }) {
         </div>
 
         {/* Responsive Map Iframe (Dark-mode tuned filter so it blends with Cosmos Dark) */}
-        <div className="relative h-[360px] w-full overflow-hidden rounded-2xl bg-muted sm:h-[440px]">
+        <div className="relative h-90 w-full overflow-hidden rounded-2xl bg-muted sm:h-110">
           <iframe
             title={`${campusName} Location Map`}
             src={resolvedEmbedSrc}

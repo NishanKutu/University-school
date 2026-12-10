@@ -1,14 +1,20 @@
 import { Routes, Route } from "react-router-dom";
 import MainLayout from "@/layouts/MainLayout";
+import AdminLayout from "@/layouts/AdminLayout";
 import Home from "@/pages/Home";
 import Events from "@/pages/Events";
 import Contact from "@/pages/Contact";
+import AdminDashboard from "@/pages/admin/AdminDashboard";
+import AdminEventsDashboard from "@/pages/admin/AdminEventsDashboard";
+import AdminContactDashboard from "@/pages/admin/AdminContactDashboard";
 
 export default function AppRoutes() {
   return (
     <Routes>
+      {/* Standalone Full-Viewport Hero Route */}
       <Route path="/events" element={<Events />} />
-      {/* Public School Website Routes (with Navbar) */}
+
+      {/* Public School Website Routes (with Navbar & Footer) */}
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
         <Route
@@ -46,8 +52,12 @@ export default function AppRoutes() {
         <Route path="/contact" element={<Contact />} />
       </Route>
 
-      {/* Future Admin Dashboard Routes (Separate layout without public Navbar) */}
-      {/* <Route path="/admin" element={<AdminLayout />}> ... </Route> */}
+      {/* Admin Dashboard Routes (Separate layout without public Navbar/Footer) */}
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<AdminDashboard />} />
+        <Route path="events" element={<AdminEventsDashboard />} />
+        <Route path="contact" element={<AdminContactDashboard />} />
+      </Route>
 
       {/* 404 Fallback */}
       <Route

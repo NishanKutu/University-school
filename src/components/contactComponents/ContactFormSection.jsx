@@ -41,24 +41,24 @@ export default function ContactFormSection({
   }, [formFields]);
 
   const [values, setValues] = React.useState(buildInitialValues);
+  const [prevFormFields, setPrevFormFields] = React.useState(formFields);
   const [submitting, setSubmitting] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
 
-  // Sync form state if Admin dynamically adds/removes fields
-  React.useEffect(() => {
-    setValues((prev) => {
-      const next = {};
-      formFields.forEach((field) => {
-        next[field.name] =
-          prev[field.name] !== undefined
-            ? prev[field.name]
-            : field.type === "checkbox"
-              ? Boolean(field.defaultValue)
-              : (field.defaultValue ?? "");
-      });
-      return next;
+  // Sync form state during render if Admin dynamically adds/removes fields
+  if (prevFormFields !== formFields) {
+    setPrevFormFields(formFields);
+    const next = {};
+    formFields.forEach((field) => {
+      next[field.name] =
+        values[field.name] !== undefined
+          ? values[field.name]
+          : field.type === "checkbox"
+            ? Boolean(field.defaultValue)
+            : (field.defaultValue ?? "");
     });
-  }, [formFields]);
+    setValues(next);
+  }
 
   const handleChange = (name, value) => {
     setValues((prev) => ({ ...prev, [name]: value }));
@@ -98,7 +98,7 @@ export default function ContactFormSection({
 
           <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-4xl md:text-5xl">
             <span>{header.titlePrefix} </span>
-            <span className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 bg-clip-text text-transparent dark:from-amber-300 dark:via-amber-400 dark:to-orange-400">
+            <span className="bg-linear-to-r from-amber-500 via-orange-500 to-amber-600 bg-clip-text text-transparent dark:from-amber-300 dark:via-amber-400 dark:to-orange-400">
               {header.titleHighlight}
             </span>
           </h1>
@@ -157,7 +157,7 @@ export default function ContactFormSection({
           {/* Warm Solar Corona Glow behind Form Card */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-2 -z-10 rounded-3xl bg-gradient-to-tr from-amber-500/15 via-transparent to-sky-500/15 blur-2xl"
+            className="pointer-events-none absolute -inset-2 -z-10 rounded-3xl bg-linear-to-tr from-amber-500/15 via-transparent to-sky-500/15 blur-2xl"
           />
 
           <div className="rounded-3xl border border-border/85 bg-card/90 p-6 shadow-xl backdrop-blur-md sm:p-8 md:p-10">

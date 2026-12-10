@@ -10,8 +10,11 @@ import {
   ChevronLeft,
   ChevronRight,
   MoveHorizontal,
+  Star,
 } from "lucide-react";
+
 const EMPTY_ITEMS = [];
+
 function buildTornadoTiers(items) {
   const count = items.length;
   if (count === 0) return [];
@@ -328,6 +331,7 @@ export default function NewsTornadoVortex({
                 const y = isApexTip ? 0 : Math.cos(theta) * radiusY;
                 const depth = isApexTip ? 1 : Math.cos(theta);
 
+                const isFeatured = Boolean(item.featured);
                 const isHovered = hoveredId === item.id;
                 const isDimmed = hoveredId !== null && !isHovered;
 
@@ -366,13 +370,15 @@ export default function NewsTornadoVortex({
                     }}
                     className="absolute w-62.5 sm:w-71.25 md:w-76.25 transition-[box-shadow,opacity] duration-300 will-change-transform"
                   >
-                    {(isHovered || isApexTip) && (
+                    {(isHovered || isApexTip || isFeatured) && (
                       <div
                         aria-hidden="true"
                         className={`pointer-events-none absolute -inset-1.5 -z-10 rounded-2xl blur-md transition-opacity ${
                           isHovered
-                            ? "bg-linear-to-tr from-amber-500/45 via-orange-400/25 to-sky-400/30"
-                            : "bg-amber-500/20"
+                            ? "bg-linear-to-tr from-amber-500/50 via-orange-400/30 to-sky-400/30"
+                            : isFeatured
+                              ? "bg-linear-to-tr from-amber-500/35 via-amber-400/20 to-orange-400/25"
+                              : "bg-amber-500/20"
                         }`}
                       />
                     )}
@@ -385,10 +391,12 @@ export default function NewsTornadoVortex({
                           e.preventDefault();
                         }
                       }}
-                      className={`group block overflow-hidden rounded-2xl border bg-card/95 shadow-xl backdrop-blur-md transition-colors duration-300 ${
+                      className={`group block overflow-hidden rounded-2xl border bg-card/95 backdrop-blur-md transition-colors duration-300 ${
                         isHovered
-                          ? "border-amber-500 shadow-[0_24px_60px_-12px_rgba(245,158,11,0.35)]"
-                          : "border-border/85 hover:border-amber-500/60"
+                          ? "border-amber-500 shadow-[0_24px_60px_-12px_rgba(245,158,11,0.4)]"
+                          : isFeatured
+                            ? "border-amber-500/65 shadow-[0_14px_40px_-10px_rgba(245,158,11,0.28)] hover:border-amber-500"
+                            : "border-border/85 shadow-xl hover:border-amber-500/60"
                       }`}
                     >
                       <div className="relative aspect-16/10 w-full overflow-hidden bg-muted">
@@ -398,10 +406,18 @@ export default function NewsTornadoVortex({
                           draggable={false}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
+
                         {item.category && (
                           <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-border/70 bg-background/85 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-foreground backdrop-blur-sm">
                             <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                             {item.category}
+                          </span>
+                        )}
+
+                        {isFeatured && (
+                          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-950 shadow-[0_0_14px_rgba(245,158,11,0.65)]">
+                            <Star className="h-2.5 w-2.5 fill-slate-950" />
+                            <span>Featured</span>
                           </span>
                         )}
                       </div>

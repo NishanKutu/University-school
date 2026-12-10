@@ -1,11 +1,16 @@
 import * as React from "react";
-import { Orbit, Quote, Sparkles } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Orbit, Quote, Sparkles, ArrowRight } from "lucide-react";
 
-// Default fallback data (matches the exact JSON shape your Admin Dashboard API can return later)
+const MAX_VISIBLE_STORIES = 4;
+
 const defaultStoriesData = {
   eyebrow: "Scholar Voices",
   title: "SCHOLARSHIP RECIPIENT STORIES",
-  subtitle: "", // Optional supporting line if added later from the Admin Dashboard
+  subtitle: "",
+  viewAllLabel: "View More Stories",
+  viewAllLink: "/scholarship-stories",
   stories: [
     {
       id: "story-1",
@@ -56,10 +61,19 @@ export default function ScholarshipStoriesSection({
   const eyebrow = storiesData?.eyebrow ?? defaultStoriesData.eyebrow;
   const title = storiesData?.title ?? defaultStoriesData.title;
   const subtitle = storiesData?.subtitle ?? defaultStoriesData.subtitle;
+  const viewAllLabel =
+    storiesData?.viewAllLabel || defaultStoriesData.viewAllLabel;
+  const viewAllLink =
+    storiesData?.viewAllLink || defaultStoriesData.viewAllLink;
+
   const stories =
     storiesData?.stories && storiesData.stories.length > 0
       ? storiesData.stories
       : defaultStoriesData.stories;
+
+  // Always cap the Home Page strip to 1 row of 4 cards
+  const visibleStories = stories.slice(0, MAX_VISIBLE_STORIES);
+  const hasMoreStories = stories.length > MAX_VISIBLE_STORIES;
 
   // Supports tap-to-reveal on touchscreens alongside smooth desktop hover
   const [activeId, setActiveId] = React.useState(null);
@@ -100,10 +114,10 @@ export default function ScholarshipStoriesSection({
         </div>
       </div>
 
-      {/* ---------------- FULL-BLEED 4-COLUMN PORTRAIT STORY STRIP ---------------- */}
+      {/* ---------------- FULL-BLEED 1-ROW 4-COLUMN PORTRAIT STORY STRIP ---------------- */}
       <div className="relative z-10 mx-auto mt-10 max-w-[1600px] px-0 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 overflow-hidden border-y border-border/70 bg-card/40 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] backdrop-blur-sm sm:grid-cols-2 sm:rounded-2xl sm:border lg:grid-cols-4">
-          {stories.map((story, idx) => {
+          {visibleStories.map((story, idx) => {
             const isRevealed = activeId === (story.id || idx);
 
             return (
@@ -145,7 +159,7 @@ export default function ScholarshipStoriesSection({
                   }`}
                 />
 
-                {/* Top Orbital Scholar Tag (Fades in on Hover / Active) */}
+                {/* Top Orbital Scholar Tag */}
                 {story.scholarshipTag && (
                   <div
                     className={`absolute inset-x-5 top-5 z-20 flex items-center justify-center transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 ${
@@ -161,7 +175,7 @@ export default function ScholarshipStoriesSection({
                   </div>
                 )}
 
-                {/* Center Story Quote Overlay (Reveals Smoothly on Hover / Tap) */}
+                {/* Center Story Quote Overlay */}
                 <div
                   className={`absolute inset-0 z-10 flex flex-col items-center justify-center px-6 text-center transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 sm:px-7 ${
                     isRevealed
@@ -195,6 +209,23 @@ export default function ScholarshipStoriesSection({
             );
           })}
         </div>
+
+        {/* Route Link Button when more than 4 stories exist */}
+        {hasMoreStories && (
+          <div className="mt-8 flex justify-center px-4">
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="rounded-full border-amber-500/40 bg-card/85 px-7 font-semibold text-foreground shadow-sm backdrop-blur-md transition-all hover:border-amber-500 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400"
+            >
+              <Link to={viewAllLink}>
+                <span>{viewAllLabel}</span>
+                <ArrowRight className="ml-2 h-4 w-4 text-amber-500" />
+              </Link>
+            </Button>
+          </div>
+        )}
       </div>
     </section>
   );

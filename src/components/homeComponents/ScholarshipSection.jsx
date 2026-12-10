@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import {
   GraduationCap,
   Plane,
@@ -9,10 +10,12 @@ import {
   Sparkles,
   CheckCircle2,
   ArrowUpRight,
+  ArrowRight,
   Orbit,
 } from "lucide-react";
 
-// Icon lookup map so Admin Dashboard can store simple string keys in JSON
+const MAX_VISIBLE_PROGRAMS = 3;
+
 const benefitIconMap = {
   tuition: GraduationCap,
   visa: Plane,
@@ -22,13 +25,23 @@ const benefitIconMap = {
   default: CheckCircle2,
 };
 
-// Default fallback data (matches the exact JSON shape that Admin Dashboard API can return later)
+const badgeToneClasses = {
+  amber:
+    "border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  emerald:
+    "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  sky: "border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  slate: "border-border/70 bg-background/80 text-muted-foreground",
+};
+
 const defaultScholarshipData = {
   eyebrow: "Merit & Financial Aid",
   titleBold: "Scholarship",
   titleLight: "Programmes",
   subtitle:
     "Seize the opportunity to become part of our comprehensive scholarship ecosystem, designed to reward academic excellence, leadership, and global ambition.",
+  viewAllLabel: "Learn More",
+  viewAllLink: "/scholarship-programs",
   summaryBullets: [
     "International Student House (ISH) & Partner University Scholarship Programme",
     "Full-Fledged Postgraduate Merit Scholarship",
@@ -37,11 +50,14 @@ const defaultScholarshipData = {
   programs: [
     {
       id: "sch-1",
-      tag: "International Pathway",
+      badges: [
+        { id: "b-1", label: "International Pathway", tone: "slate" },
+        { id: "b-2", label: "Full Residential Aid", tone: "amber" },
+      ],
       badgeTop: "UNIVERSITY PARTNER",
       badgeMain: "GLOBAL EXCHANGE",
       badgeSub: "UK Residential Fellowship",
-      logoUrl: "", // Admin Dashboard can upload an official partner badge URL here
+      logoUrl: "",
       title:
         "International Student House (ISH) & Partner University Scholarship Programme",
       description:
@@ -58,7 +74,10 @@ const defaultScholarshipData = {
     },
     {
       id: "sch-2",
-      tag: "Postgraduate Merit",
+      badges: [
+        { id: "b-3", label: "Postgraduate Merit", tone: "slate" },
+        { id: "b-4", label: "100% Waiver", tone: "amber" },
+      ],
       badgeTop: "FULL-FLEDGED",
       badgeMain: "POSTGRADUATE",
       badgeSub: "2026 Cohort",
@@ -76,7 +95,10 @@ const defaultScholarshipData = {
     },
     {
       id: "sch-3",
-      tag: "Undergraduate Excellence",
+      badges: [
+        { id: "b-5", label: "Undergraduate Excellence", tone: "slate" },
+        { id: "b-6", label: "Merit Renewal", tone: "emerald" },
+      ],
       badgeTop: "AAA",
       badgeMain: "Scholarship",
       badgeSub: "Attitude • Academics • Attendance",
@@ -95,7 +117,6 @@ const defaultScholarshipData = {
   ],
 };
 
-// Left-edge subtle orbital ribbon path matching the reference flow in Solar Slate & Amber
 const SCHOLARSHIP_LEFT_WAVE =
   "M -20 40 C 90 120, 45 260, 145 340 C 225 405, 165 520, 60 580";
 
@@ -113,14 +134,22 @@ export default function ScholarshipSection({
   const titleLight =
     scholarshipData?.titleLight ?? defaultScholarshipData.titleLight;
   const subtitle = scholarshipData?.subtitle ?? defaultScholarshipData.subtitle;
+  const viewAllLabel =
+    scholarshipData?.viewAllLabel || defaultScholarshipData.viewAllLabel;
+  const viewAllLink =
+    scholarshipData?.viewAllLink || defaultScholarshipData.viewAllLink;
   const summaryBullets =
     scholarshipData?.summaryBullets ?? defaultScholarshipData.summaryBullets;
+
   const programs =
     scholarshipData?.programs && scholarshipData.programs.length > 0
       ? scholarshipData.programs
       : defaultScholarshipData.programs;
 
-  // Scroll-linked drawing for the left-side orbital arc
+  // Always cap the Home Page grid to 1 row of 3 cards
+  const visiblePrograms = programs.slice(0, MAX_VISIBLE_PROGRAMS);
+  const hasMorePrograms = programs.length > MAX_VISIBLE_PROGRAMS;
+
   React.useEffect(() => {
     let frameId;
 
@@ -156,6 +185,20 @@ export default function ScholarshipSection({
       cancelAnimationFrame(frameId);
     };
   }, []);
+
+  const resolveCardBadges = (program) => {
+    if (Array.isArray(program.badges) && program.badges.length > 0) {
+      return program.badges.filter((b) => b?.label);
+    }
+    const fallback = [];
+    if (program.tag) {
+      fallback.push({ id: "tag", label: program.tag, tone: "slate" });
+    }
+    if (program.badge) {
+      fallback.push({ id: "badge", label: program.badge, tone: "amber" });
+    }
+    return fallback;
+  };
 
   return (
     <section
@@ -239,7 +282,6 @@ export default function ScholarshipSection({
             </p>
           )}
 
-          {/* Bulleted list of scholarship programmes */}
           {summaryBullets && summaryBullets.length > 0 && (
             <ul className="mt-5 space-y-2">
               {summaryBullets.map((item, idx) => (
@@ -248,121 +290,162 @@ export default function ScholarshipSection({
                   className="flex items-start gap-2.5 text-xs font-medium text-foreground/90 sm:text-sm"
                 >
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.8)]" />
-                  <span>{item}</span>
+                  <span>{typeof item === "string" ? item : item?.text}</span>
                 </li>
               ))}
             </ul>
           )}
         </div>
 
-        {/* ---------------- 3-COLUMN SCHOLARSHIP CARDS GRID ---------------- */}
+        {/* ---------------- 3-COLUMN SCHOLARSHIP CARDS GRID (MAX 3 ON HOME) ---------------- */}
         <div className="mt-12 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
-          {programs.map((program, idx) => (
-            <article
-              key={program.id || idx}
-              className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-card/85 p-6 shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-1.5 hover:border-amber-500/40 hover:shadow-xl sm:p-7"
-            >
-              {/* Subtle top-right solar orbit corner accent */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full border border-dashed border-amber-500/20 transition-transform duration-500 group-hover:scale-110"
-              />
+          {visiblePrograms.map((program, idx) => {
+            const topBadges = resolveCardBadges(program);
+            const bodyText = program.description || program.subtitle || "";
+            const hasEmblemText =
+              program.badgeTop || program.badgeMain || program.badgeSub;
 
-              <div>
-                {/* Top Pill Tag */}
-                {program.tag && (
-                  <div className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-3 py-1 text-[11px] font-semibold tracking-wide text-muted-foreground">
-                    <Orbit className="h-3 w-3 text-amber-500" />
-                    <span>{program.tag}</span>
-                  </div>
-                )}
+            return (
+              <article
+                key={program.id || idx}
+                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-card/85 p-6 shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-1.5 hover:border-amber-500/40 hover:shadow-xl sm:p-7"
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full border border-dashed border-amber-500/20 transition-transform duration-500 group-hover:scale-110"
+                />
 
-                {/* Scholarship Emblem / Lockup Area */}
-                <div className="mb-6 flex min-h-21items-center rounded-xl border border-border/60 bg-background/70 px-4 py-3.5">
-                  {program.logoUrl ? (
-                    <img
-                      src={program.logoUrl}
-                      alt={program.title}
-                      className="max-h-14 w-auto object-contain"
-                    />
-                  ) : (
-                    <div className="flex items-center gap-3.5">
-                      <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-dashed border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                        <Award className="h-5 w-5" />
-                        <span className="absolute -top-0.5 right-0.5 h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
-                      </div>
-                      <div>
-                        {program.badgeTop && (
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
-                            {program.badgeTop}
-                          </p>
-                        )}
-                        <p className="text-lg font-extrabold leading-tight tracking-tight text-foreground">
-                          {program.badgeMain}
-                        </p>
-                        {program.badgeSub && (
-                          <p className="text-[11px] text-muted-foreground">
-                            {program.badgeSub}
-                          </p>
-                        )}
-                      </div>
+                <div>
+                  {/* Multiple Top Pill Badges Above Emblem & Title */}
+                  {topBadges.length > 0 && (
+                    <div className="mb-5 flex flex-wrap items-center gap-2">
+                      {topBadges.map((bdg, bdgIdx) => {
+                        const toneCls =
+                          badgeToneClasses[bdg.tone] || badgeToneClasses.slate;
+                        return (
+                          <span
+                            key={bdg.id || bdgIdx}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-wide ${toneCls}`}
+                          >
+                            <Orbit className="h-3 w-3 shrink-0 text-amber-500" />
+                            <span>{bdg.label}</span>
+                          </span>
+                        );
+                      })}
                     </div>
+                  )}
+
+                  {/* Scholarship Emblem / Lockup Area */}
+                  {(program.logoUrl || hasEmblemText) && (
+                    <div className="mb-6 flex min-h-21 items-center rounded-xl border border-border/60 bg-background/70 px-4 py-3.5">
+                      {program.logoUrl ? (
+                        <img
+                          src={program.logoUrl}
+                          alt={program.title}
+                          className="max-h-14 w-auto object-contain"
+                        />
+                      ) : (
+                        <div className="flex items-center gap-3.5">
+                          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-dashed border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                            <Award className="h-5 w-5" />
+                            <span className="absolute -top-0.5 right-0.5 h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
+                          </div>
+                          <div>
+                            {program.badgeTop && (
+                              <p className="text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                                {program.badgeTop}
+                              </p>
+                            )}
+                            {program.badgeMain && (
+                              <p className="text-lg font-extrabold leading-tight tracking-tight text-foreground">
+                                {program.badgeMain}
+                              </p>
+                            )}
+                            {program.badgeSub && (
+                              <p className="text-[11px] text-muted-foreground">
+                                {program.badgeSub}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Scholarship Title */}
+                  <h3 className="text-lg font-bold leading-snug tracking-tight text-foreground sm:text-xl">
+                    {program.title}
+                  </h3>
+
+                  {/* Description + Bold Value Highlight */}
+                  {(bodyText || program.highlightText) && (
+                    <p className="mt-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                      {bodyText}{" "}
+                      {program.highlightText && (
+                        <strong className="font-semibold text-foreground">
+                          {program.highlightText}
+                        </strong>
+                      )}
+                    </p>
                   )}
                 </div>
 
-                {/* Scholarship Title */}
-                <h3 className="text-lg font-bold leading-snug tracking-tight text-foreground sm:text-xl">
-                  {program.title}
-                </h3>
-
-                {/* Description + Bold Value Highlight */}
-                <p className="mt-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                  {program.description}{" "}
-                  {program.highlightText && (
-                    <strong className="font-semibold text-foreground">
-                      {program.highlightText}
-                    </strong>
+                {/* Bottom Covered Benefits Icon Strip + Action Link */}
+                <div className="mt-7 border-t border-border/60 pt-5">
+                  {program.benefits && program.benefits.length > 0 && (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      {program.benefits.map((benefit, bIdx) => {
+                        const IconComponent =
+                          benefitIconMap[benefit.icon] ||
+                          benefitIconMap.default;
+                        return (
+                          <div
+                            key={benefit.id || bIdx}
+                            className="flex flex-col items-center rounded-lg border border-border/50 bg-background/60 px-2 py-2.5 text-center transition-colors group-hover:border-amber-500/25"
+                          >
+                            <IconComponent className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                            <span className="mt-1.5 text-[10px] font-medium leading-tight text-muted-foreground">
+                              {benefit.label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
                   )}
-                </p>
-              </div>
 
-              {/* Bottom Covered Benefits Icon Strip + Action Link */}
-              <div className="mt-7 border-t border-border/60 pt-5">
-                {program.benefits && program.benefits.length > 0 && (
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {program.benefits.map((benefit, bIdx) => {
-                      const IconComponent =
-                        benefitIconMap[benefit.icon] || benefitIconMap.default;
-                      return (
-                        <div
-                          key={benefit.id || bIdx}
-                          className="flex flex-col items-center rounded-lg border border-border/50 bg-background/60 px-2 py-2.5 text-center transition-colors group-hover:border-amber-500/25"
-                        >
-                          <IconComponent className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                          <span className="mt-1.5 text-[10px] font-medium leading-tight text-muted-foreground">
-                            {benefit.label}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {program.ctaLabel && (
-                  <div className="mt-5 flex justify-end">
-                    <Link
-                      to={program.ctaLink || "/admissions"}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-foreground transition-colors hover:text-amber-600 dark:hover:text-amber-400"
-                    >
-                      <span>{program.ctaLabel}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-amber-500" />
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </article>
-          ))}
+                  {program.ctaLabel && (
+                    <div className="mt-5 flex justify-end">
+                      <Link
+                        to={program.ctaLink || "/admissions"}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-foreground transition-colors hover:text-amber-600 dark:hover:text-amber-400"
+                      >
+                        <span>{program.ctaLabel}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 text-amber-500" />
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </div>
+
+        {/* Route Link Button when more than 3 scholarship programs exist */}
+        {hasMorePrograms && (
+          <div className="mt-10 flex justify-center">
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="rounded-full border-amber-500/40 bg-card/85 px-8 font-semibold text-foreground shadow-sm backdrop-blur-md transition-all hover:border-amber-500 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400"
+            >
+              <Link to={viewAllLink}>
+                <span>{viewAllLabel}</span>
+                <ArrowRight className="ml-2 h-4 w-4 text-amber-500" />
+              </Link>
+            </Button>
+          </div>
+        )}
       </div>
     </section>
   );
