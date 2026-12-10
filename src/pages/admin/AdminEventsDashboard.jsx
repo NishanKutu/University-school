@@ -30,25 +30,27 @@ export default function AdminEventsDashboard() {
   const [saving, setSaving] = React.useState(false);
   const [feedback, setFeedback] = React.useState(null);
 
-  const loadData = React.useCallback(async () => {
-    setLoading(true);
-    setFeedback(null);
-    try {
-      const data = await fetchEventsPageData();
-      setPageData(data);
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        message: `Failed to load Events & News data: ${err.message}`,
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   React.useEffect(() => {
-    loadData();
-  }, [loadData]);
+    const controller = new AbortController();
+
+    fetchEventsPageData(controller.signal)
+      .then((data) => {
+        setPageData(data);
+      })
+      .catch((err) => {
+        if (err.name !== "AbortError") {
+          setFeedback({
+            type: "error",
+            message: `Failed to load Events & News data: ${err.message}`,
+          });
+        }
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, []);
 
   const handleSaveSection = async () => {
     if (!pageData) return;
